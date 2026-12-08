@@ -5,6 +5,7 @@ export function TableHead() {
         <th>Poster</th>
         <th>Show</th>
         <th>Year</th>
+        <th>Runtime</th>
         <th>Genres</th>
         <th>Rating</th>
         <th></th>

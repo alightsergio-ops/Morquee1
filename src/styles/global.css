@@ -200,6 +200,20 @@ input:focus {
   background: rgba(28, 23, 18, 0.46);
   padding: 20px;
 }
+.category-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.genre-count {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #f1f1f1;
+  font-size: 14px;
+}
 .dialog { width: min(460px, 100%); display: grid; gap: 12px; padding: 22px; }
 
 @media (max-width: 720px) {

@@ -41,4 +41,18 @@ export const SAMPLE_ROWS = [
     status: "Ended",
     language: "English",
   },
+  {
+    id:1,
+    title:"Arrow ",
+    year:2020,
+    genres:["Drama ","action"],
+    rating:8.5,
+    image: "https://static.tvmaze.com/uploads/images/medium_portrait/0/15.jpg",
+   imageLarge: "https://static.tvmaze.com/uploads/images/original_untouched/0/15.jpg",
+    summary:"Arrow the scription ",
+    runtime:"40 mins",
+    status:"End",
+    language:"english"
+
+  }
 ];

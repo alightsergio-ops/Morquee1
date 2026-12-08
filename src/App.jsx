@@ -14,6 +14,7 @@ import { StaticPreview } from "./components/StaticPreview";
 import { useCatalog } from "./state/useCatalog";
 import { usePaging } from "./state/usePaging";
 import { useSort } from "./state/useSort";
+import { AIChat } from "./components/AIChat";
 
 export default function App() {
   const { products, setProducts, error, setError } = useCatalog();
@@ -22,6 +23,10 @@ export default function App() {
   const [editing, setEditing] = useState(null);
   const [openMovie, setOpenMovie] = useState(null);
   const loaded = Array.isArray(products);
+
+console.log("Products:", products);
+console.log("Products length:", products?.length);
+console.log("Error:", error);
 
   return (
     <AppShell>
@@ -57,8 +62,14 @@ export default function App() {
         </section>
 
         <MovieForm setMovies={setProducts} setError={setError} />
-      </main>
+           </main>
+
       <SiteFooter />
+
+      {/* AI Movie Assistant */}
+      <AIChat movies={products || []} />
+
+
       <EditDialog
         movie={editing}
         onClose={() => setEditing(null)}
