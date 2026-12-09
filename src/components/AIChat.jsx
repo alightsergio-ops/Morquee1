@@ -34,17 +34,19 @@ export function AIChat({ movies = [] }) {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:5000/api/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: userMessage,
-          movies,
-          history,
-        }),
-      });
+      const API_URL = import.meta.env.VITE_API_URL;
+
+const response = await fetch(`${API_URL}/api/chat`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    message: userMessage,
+    movies,
+    history,
+  }),
+});
 
       const data = await response.json();
 

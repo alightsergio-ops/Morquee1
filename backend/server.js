@@ -6,15 +6,29 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const app = express();
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
-app.use(cors({
-  origin: [
-    "http://localhost:5173",
-    "http://localhost:5175",
-    "http://localhost:5176",
-  ],
-})); 
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5175",
+  "http://localhost:5176",
+  ...(process.env.CLIENT_URL || "")
+    .split(",")
+    .map((url) => url.trim())
+    .filter(Boolean),
+];
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Origin not allowed by CORS"));
+    },
+  })
+);
 
 app.use(express.json({ limit: "1mb" }));
 
@@ -26,7 +40,11 @@ app.get("/", (req, res) => {
 
 app.post("/api/chat", async (req, res) => {
   try {
-    const { message, movies = [], history = [] } = req.body;
+    const {
+      message,
+      movies = [],
+      history = [],
+    } = req.body;
 
     if (!process.env.OPENROUTER_API_KEY) {
       return res.status(500).json({
@@ -34,34 +52,37 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    if (!message || typeof message !== "string" || !message.trim()) {
+    if (
+      typeof message !== "string" ||
+      !message.trim()
+    ) {
       return res.status(400).json({
         error: "Please enter a message.",
       });
     }
-if (!Array.isArray(movies)) {
-  return res.status(400).json({
-    error: "Movies must be an array.",
-  });
-}
 
-const catalog = movies.slice(0, 100).map((movie) => ({
-  id: movie.id,
-  title: movie.title,
-  year: movie.year,
-  genres: movie.genres,
-  rating: movie.rating,
-  runtime: movie.runtime,
-  status: movie.status,
-  language: movie.language,
-  summary: movie.summary,
-}));
+    if (!Array.isArray(movies)) {
+      return res.status(400).json({
+        error: "Movies must be an array.",
+      });
+    }
+
+    const catalog = movies.slice(0, 100).map((movie) => ({
+      id: movie.id,
+      title: movie.title,
+      year: movie.year,
+      genres: movie.genres,
+      rating: movie.rating,
+      runtime: movie.runtime,
+      status: movie.status,
+      language: movie.language,
+      summary: movie.summary,
+    }));
 
     const systemPrompt = `
 You are Sergio AI, a friendly movie and TV show assistant.
 
-Your job is to help customers discover shows in the
-Sergio Catalog.
+Your job is to help customers discover shows in the Sergio Catalog.
 
 Here is the available catalog:
 ${JSON.stringify(catalog)}
@@ -69,13 +90,12 @@ ${JSON.stringify(catalog)}
 RULES:
 1. Recommend shows from the provided catalog.
 2. Never invent shows or ratings.
-3. Use genres, ratings, runtime and descriptions
-   to recommend relevant shows.
+3. Use genres, ratings, runtime and descriptions.
 4. If a show is not in the catalog, say so honestly.
 5. Explain why you recommend a show.
-6. Be friendly, helpful and conversational.
-7. If the user asks about a show, use its catalog data.
-8. Reply in the language used by the customer.
+6. Be friendly and conversational.
+7. Use catalog data when asked about a show.
+8. Reply in the customer's language.
 `;
 
     const safeHistory = Array.isArray(history)
@@ -129,17 +149,17 @@ RULES:
       throw new Error("AI returned an empty response.");
     }
 
-    res.json({ reply });
+    return res.json({ reply });
 
   } catch (error) {
     console.error("Server error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       error: "Something went wrong. Please try again.",
     });
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Sergio AI running at http://localhost:${PORT}`);
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Sergio AI running on port ${PORT}`);
 });
