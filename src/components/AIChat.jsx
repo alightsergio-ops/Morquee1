@@ -2,20 +2,29 @@
 import { useState } from "react";
 import "./AIChat.css";
 
+const API_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, "");
+
 export function AIChat({ movies = [] }) {
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      content: "Hello! 👋 I'm Sergio AI. How can I help you discover a great show today?",
+      content:
+        "Hello! 👋 I'm Sergio AI. How can I help you discover a great show today?",
     },
   ]);
 
   async function handleSend() {
     if (!message.trim() || loading) return;
+
+    if (!API_URL) {
+      setError("Backend URL is missing. Check Netlify environment variables.");
+      return;
+    }
 
     const userMessage = message.trim();
 
@@ -34,24 +43,40 @@ export function AIChat({ movies = [] }) {
     setLoading(true);
 
     try {
-      const API_URL = import.meta.env.VITE_API_URL;
+      const response = await fetch(`${API_URL}/api/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: userMessage,
+          movies,
+          history,
+        }),
+      });
 
-const response = await fetch(`${API_URL}/api/chat`, {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({
-    message: userMessage,
-    movies,
-    history,
-  }),
-});
+      const responseText = await response.text();
 
-      const data = await response.json();
+      let data;
+
+      try {
+        data = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        throw new Error(
+          `Backend returned invalid response. HTTP status: ${response.status}`
+        );
+      }
 
       if (!response.ok) {
-        throw new Error(data.error || "Failed to get AI response.");
+        throw new Error(
+          data.error || `Backend request failed: ${response.status}`
+        );
+      }
+
+      if (!data.reply) {
+        throw new Error(
+          "Backend did not return an AI reply. Check Render logs."
+        );
       }
 
       setMessages((previous) => [
@@ -121,8 +146,11 @@ const response = await fetch(`${API_URL}/api/chat`, {
               disabled={loading}
             />
 
-            <button type="submit" disabled={loading || !message.trim()}>
-              Send
+            <button
+              type="submit"
+              disabled={loading || !message.trim()}
+            >
+              {loading ? "Sending..." : "Send"}
             </button>
           </form>
         </div>
